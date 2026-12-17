@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>사랑의 불시착: DMZ 탈출 (HARD)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #17284b 0%, #0b132b 65%, #060a17 100%);
+      color: #f8f9fa;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .game-shell {
+      width: 100%;
+      max-width: 680px;
+      background: #0d1b2a;
+      border: 3px solid #2d6a4f;
+      box-shadow: 0 0 0 3px #ffb3c6, 0 14px 36px rgba(0, 0, 0, 0.7);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0b132b;
+      border: 2px solid #40916c;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge-stage {
+      color: #ffb3c6;
+      background: #1b4332;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid #52b788;
+    }
+    .hearts {
+      color: #ff758f;
+      letter-spacing: 2px;
+      font-size: 15px;
+    }
+    .hud-sub {
+      color: #b7e4c7;
+      font-size: 12px;
+    }
+    .btn-small {
+      background: #1b4332;
+      color: #ffb3c6;
+      border: 2px solid #ffb3c6;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-small:hover {
+      background: #2d6a4f;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #0b132b;
+      border: 2px solid #52b788;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 19, 43, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .overlay.hidden {
+      display: none !important;
+    }
+    .title-main {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffb3c6;
+      text-shadow: 0 2px 0 #1b4332, 0 0 18px rgba(255, 179, 198, 0.45);
+      margin-bottom: 8px;
+    }
+    .title-sub {
+      font-size: 13px;
+      color: #b7e4c7;
+      max-width: 500px;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #ff8fab 0%, #fb6f92 100%);
+      color: #0b132b;
+      border: 2px solid #ffb3c6;
+      border-radius: 6px;
+      padding: 11px 26px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #800f2f;
+    }
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #800f2f;
+    }
+    .dialogue-box {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(11, 19, 43, 0.96);
+      border: 2px solid #ffb3c6;
+      box-shadow: 0 0 0 2px #1b4332;
+      border-radius: 6px;
+      padding: 12px 14px;
+      z-index: 15;
+    }
+    .dialogue-box.hidden {
+      display: none !important;
+    }
+    .speaker {
+      color: #ffb3c6;
+      font-weight: 900;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .dialogue-text {
+      color: #f8f9fa;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .choice-btn {
+      text-align: left;
+      background: #1b4332;
+      color: #ffffff;
+      border: 1px solid #74c69d;
+      border-radius: 4px;
+      padding: 7px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .choice-btn:hover {
+      background: #2d6a4f;
+      border-color: #ffb3c6;
+      color: #ffb3c6;
+    }
+    .toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(27, 67, 50, 0.95);
+      border: 1px solid #ffb3c6;
+      color: #ffb3c6;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      z-index: 12;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.hidden {
+      display: none !important;
+    }
+    .controls {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0b132b;
+      border: 2px solid #2d6a4f;
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 40px);
+      gap: 5px;
+    }
+    .pad-btn {
+      background: #1b4332;
+      color: #d8f3dc;
+      border: 2px solid #52b788;
+      border-radius: 5px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pad-btn.active, .pad-btn:active {
+      background: #ffb3c6;
+      color: #0b132b;
+      border-color: #ffffff;
+    }
+    .empty-cell {
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .space-btn {
+      background: #2d6a4f;
+      color: #ffb3c6;
+      border: 2px solid #ffb3c6;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .space-btn.active, .space-btn:active {
+      background: #ffb3c6;
+      color: #0b132b;
+    }
+    .help-note {
+      font-size: 11px;
+      color: #95d5b2;
+      text-align: right;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="hud">
+      <div class="hud-group">
+        <span class="badge-stage" id="stageLabel">STAGE 1/5</span>
+        <span class="hearts" id="heartsDisplay">♥♥♥</span>
+        <span class="hud-sub" id="statusDisplay">준비 중</span>
+      </div>
+      <div class="hud-group">
+        <button class="btn-small" id="soundBtn" type="button">♪ 사운드 ON</button>
+        <button class="btn-small" id="restartBtn" type="button">↻ 재시작</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="640" height="400"></canvas>
+      <div class="toast hidden" id="toastBox"></div>
+
+      <div class="dialogue-box hidden" id="dialogueBox">
+        <div class="speaker" id="dialogueSpeaker">리정혁</div>
+        <div class="dialogue-text" id="dialogueText"></div>
+        <div class="choices" id="dialogueChoices"></div>
+      </div>
+
+      <div class="overlay" id="startScreen">
+        <div class="title-main">사랑의 불시착: DMZ 탈출</div>
+        <div class="title-sub">
+          패러글라이딩 불시착부터 남한 탈출과 스위스의 결혼까지!<br />
+          <strong>[HARD 난이도]</strong> 5개 스테이지 미션과 리정혁과의 대화를 통과해 사랑을 지키세요.<br />
+          (생명 ♥ 3개 소진 또는 미션 실패 시 게임 오버)
+        </div>
+        <button class="btn-primary" id="startBtn" type="button">게임 시작하기</button>
+      </div>
+
+      <div class="overlay hidden" id="endScreen">
+        <div class="title-main" id="endTitle">게임 오버</div>
+        <div class="title-sub" id="endDesc"></div>
+        <button class="btn-primary" id="retryBtn" type="button">다시 도전하기</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="dpad">
+        <div class="empty-cell"></div>
+        <button class="pad-btn" data-key="ArrowUp" type="button">▲</button>
+        <div class="empty-cell"></div>
+        <button class="pad-btn" data-key="ArrowLeft" type="button">◀</button>
+        <button class="pad-btn" data-key="ArrowDown" type="button">▼</button>
+        <button class="pad-btn" data-key="ArrowRight" type="button">▶</button>
+      </div>
+      <div class="action-area">
+        <button class="space-btn" id="actionBtn" type="button">SPACE / 액션</button>
+        <div class="help-note">
+          이동: 방향키 / WASD / 패드<br />
+          QTE·대화: SPACE / 클릭
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const W = 640;
+      const H = 400;
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const stageLabel = document.getElementById("stageLabel");
+      const heartsDisplay = document.getElementById("heartsDisplay");
+      const statusDisplay = document.getElementById("statusDisplay");
+      const soundBtn = document.getElementById("soundBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const toastBox = document.getElementById("toastBox");
+
+      const dialogueBox = document.getElementById("dialogueBox");
+      const dialogueSpeaker = document.getElementById("dialogueSpeaker");
+      const dialogueText = document.getElementById("dialogueText");
+      const dialogueChoices = document.getElementById("dialogueChoices");
+
+      const startScreen = document.getElementById("startScreen");
+      const endScreen = document.getElementById("endScreen");
+      const endTitle = document.getElementById("endTitle");
+      const endDesc = document.getElementById("endDesc");
+      const startBtn = document.getElementById("startBtn");
+      const retryBtn = document.getElementById("retryBtn");
+      const actionBtn = document.getElementById("actionBtn");
+
+      // 8-bit 사운드
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function playTone(freq, dur, type = "square", gainVal = 0.05) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (err) {
+          // 오디오 오류 무시
+        }
+      }
+
+      function sfxMove() {
+        playTone(320, 0.04, "square", 0.025);
+      }
+      function sfxPickup() {
+        playTone(587, 0.08, "triangle", 0.06);
+        setTimeout(() => playTone(880, 0.1, "triangle", 0.06), 70);
+      }
+      function sfxHit() {
+        playTone(150, 0.22, "sawtooth", 0.08);
+      }
+      function sfxWin() {
+        playTone(523, 0.1, "square", 0.06);
+        setTimeout(() => playTone(659, 0.1, "square", 0.06), 100);
+        setTimeout(() => playTone(784, 0.16, "square", 0.06), 200);
+      }
+
+      // 토스트 메시지
+      let toastTimer = null;
+      function showToast(msg) {
+        toastBox.textContent = msg;
+        toastBox.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBox.classList.add("hidden");
+        }, 1900);
+      }
+
+      // 입력 상태
+      const keys = {
+        up: false,
+        down: false,
+        left: false,
+        right: false
+      };
+
+      function setKeyState(codeOrKey, isDown) {
+        const k = String(codeOrKey).toLowerCase();
+        if (k === "arrowup" || k === "w") keys.up = isDown;
+        if (k === "arrowdown" || k === "s") keys.down = isDown;
+        if (k === "arrowleft" || k === "a") keys.left = isDown;
+        if (k === "arrowright" || k === "d") keys.right = isDown;
+      }
+
+      function triggerActionPress() {
+        playTone(440, 0.06, "square", 0.04);
+        if (!startScreen.classList.contains("hidden")) {
+          startNewGame();
+          return;
+        }
+        if (!endScreen.classList.contains("hidden")) {
+          startNewGame();
+          return;
+        }
+        if (game.dialogueActive) {
+          if (game.currentChoices.length === 0) {
+            closeDialogue();
+          } else {
+            // 첫 선택지 스페이스 선택 지원
+            handleChoiceSelect(0);
+          }
+          return;
+        }
+        if (game.stage === 4 && game.state === "PLAYING") {
+          handleQtePress();
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", " "].includes(e.key) ||
+            ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+          e.preventDefault();
+        }
+        setKeyState(e.key, true);
+        setKeyState(e.code, true);
+
+        if (e.code === "Space" || e.key === " ") {
+          if (!e.repeat) triggerActionPress();
+        } else if (e.key === "Enter") {
+          if (!e.repeat) {
+            if (!startScreen.classList.contains("hidden")) {
+              startNewGame();
+            } else if (!endScreen.classList.contains("hidden")) {
+              startNewGame();
+            } else if (game.dialogueActive && game.currentChoices.length === 0) {
+              closeDialogue();
+            }
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        setKeyState(e.key, false);
+        setKeyState(e.code, false);
+      });
+
+      window.addEventListener("blur", () => {
+        keys.up = false;
+        keys.down = false;
+        keys.left = false;
+        keys.right = false;
+      });
+
+      // 패드 버튼 바인딩
+      document.querySelectorAll(".pad-btn[data-key]").forEach((btn) => {
+        const keyName = btn.getAttribute("data-key");
+        const press = (ev) => {
+          ev.preventDefault();
+          setKeyState(keyName, true);
+          btn.classList.add("active");
+        };
+        const release = (ev) => {
+          ev.preventDefault();
+          setKeyState(keyName, false);
+          btn.classList.remove("active");
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("mousedown", press);
+        btn.addEventListener("mouseup", release);
+        btn.addEventListener("touchstart", press, { passive: false });
+        btn.addEventListener("touchend", release, { passive: false });
+      });
+
+      actionBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        actionBtn.classList.add("active");
+        triggerActionPress();
+      });
+      actionBtn.addEventListener("pointerup", () => actionBtn.classList.remove("active"));
+      actionBtn.addEventListener("pointerleave", () => actionBtn.classList.remove("active"));
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (game.state === "PLAYING" && game.stage === 4 && !game.dialogueActive) {
+          e.preventDefault();
+          handleQtePress();
+        }
+      });
+
+      // 게임 상태
+      const game = {
+        state: "TITLE", // TITLE | PLAYING | ENDING_WIN | ENDING_LOSE
+        stage: 1,
+        lives: 3,
+        time: 0,
+        invulnTimer: 0,
+        dialogueActive: false,
+        onDialogueClose: null,
+        currentChoices: [],
+        clues: [],
+        player: {
+          x: 40,
+          y: 200,
+          w: 22,
+          h: 22,
+          speed: 175
+        },
+        s1: null,
+        s2: null,
+        s3: null,
+        s4: null,
+        s5: null
+      };
+
+      function updateHud() {
+        stageLabel.textContent = game.state === "ENDING_WIN"
+          ? "ENDING · SWISS"
+          : `STAGE ${game.stage}/5 (HARD)`;
+
+        const hCount = Math.max(0, game.lives);
+        heartsDisplay.textContent = "♥".repeat(hCount) + "♡".repeat(Math.max(0, 3 - hCount));
+
+        if (game.state !== "PLAYING") {
+          statusDisplay.textContent = game.state === "ENDING_WIN" ? "탈출 및 결혼 성공!" : "도전 종료";
+          return;
+        }
+
+        if (game.stage === 1) {
+          statusDisplay.textContent = "지뢰·순찰병 회피 → 리정혁에게 이동";
+        } else if (game.stage === 2 && game.s2) {
+          const leftTime = Math.max(0, game.s2.timeLeft).toFixed(1);
+          statusDisplay.textContent = `남은 시간 ${leftTime}초 | 숨긴 물건 ${game.s2.hiddenCount}/7`;
+        } else if (game.stage === 3 && game.s3) {
+          const leftTime = Math.max(0, game.s3.timeLeft).toFixed(1);
+          const inv = game.s3.carrying ? game.s3.carrying.label : "없음";
+          statusDisplay.textContent = `남은 시간 ${leftTime}초 | 주민 ${game.s3.delivered}/4 | 소지: ${inv}`;
+        } else if (game.stage === 4 && game.s4) {
+          statusDisplay.textContent = `조철강 위기 돌파 ${game.s4.hits}/4 성공`;
+        } else if (game.stage === 5 && game.s5) {
+          statusDisplay.textContent = `군사분계선 돌파 → 우측 끝 남한으로!`;
+        }
+      }
+
+      function loseLife(reasonText) {
+        if (game.invulnTimer > 0 || game.state !== "PLAYING") return;
+        sfxHit();
+        game.lives -= 1;
+        game.invulnTimer = 1.4;
+        updateHud();
+        if (game.lives <= 0) {
+          triggerGameOver(reasonText || "생명이 모두 소진되었습니다.");
+        } else {
+          showToast(`${reasonText || "위기 발생!"} (남은 생명 ♥ ${game.lives})`);
+        }
+      }
+
+      function triggerGameOver(reason) {
+        game.state = "ENDING_LOSE";
+        game.dialogueActive = false;
+        dialogueBox.classList.add("hidden");
+        endTitle.textContent = "미션 실패 · 윤세리 위기";
+        endDesc.textContent = `${reason} 다시 도전하기를 눌러 1스테이지부터 새로 시작할 수 있습니다.`;
+        endScreen.classList.remove("hidden");
+        updateHud();
+      }
+
+      function triggerWeddingEnding() {
+        sfxWin();
+        game.state = "ENDING_WIN";
+        game.dialogueActive = false;
+        dialogueBox.classList.add("hidden");
+        endTitle.textContent = "사랑의 불시착 · 결혼 엔딩!";
+        endDesc.textContent = "모든 위기를 이겨내고 남한에 도착한 세리와 정혁은 스위스의 꽃 아치 아래서 영원한 사랑을 약속했습니다!";
+        endScreen.classList.remove("hidden");
+        updateHud();
+      }
+
+      function openDialogue(speaker, text, choices, onClose) {
+        game.dialogueActive = true;
+        game.onDialogueClose = onClose || null;
+        game.currentChoices = Array.isArray(choices) ? choices : [];
+
+        dialogueSpeaker.textContent = speaker;
+        dialogueText.textContent = text;
+        dialogueChoices.innerHTML = "";
+
+        if (game.currentChoices.length > 0) {
+          game.currentChoices.forEach((ch, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "choice-btn";
+            btn.textContent = `${idx + 1}. ${ch.label}`;
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              handleChoiceSelect(idx);
+            });
+            dialogueChoices.appendChild(btn);
+          });
+        } else {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = "계속하기 (SPACE / 클릭)";
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            closeDialogue();
+          });
+          dialogueChoices.appendChild(btn);
+        }
+
+        dialogueBox.classList.remove("hidden");
+      }
+
+      function handleChoiceSelect(idx) {
+        const choice = game.currentChoices[idx];
+        if (!choice) return;
+        const good = Boolean(choice.good);
+        const reply = choice.reply || "";
+        const afterFn = game.onDialogueClose;
+
+        game.dialogueActive = false;
+        game.currentChoices = [];
+        dialogueBox.classList.add("hidden");
+
+        if (!good) {
+          sfxHit();
+          game.lives -= 1;
+          updateHud();
+          if (game.lives <= 0) {
+            triggerGameOver(reply || "리정혁의 마음을 얻지 못해 위기에 빠졌습니다.");
+            return;
+          }
+          openDialogue(
+            "리정혁",
+            `${reply} (마음이 흔들려 생명 ♥ 1 감소 · 남은 생명 ${game.lives})`,
+            [],
+            afterFn
+          );
+          return;
+        }
+
+        sfxPickup();
+        if (reply) {
+          openDialogue("리정혁", reply, [], afterFn);
+        } else if (afterFn) {
+          afterFn();
+        }
+      }
+
+      function closeDialogue() {
+        const cb = game.onDialogueClose;
+        game.dialogueActive = false;
+        game.currentChoices = [];
+        game.onDialogueClose = null;
+        dialogueBox.classList.add("hidden");
+        if (cb) cb();
+      }
+
+      function loadStage(n) {
+        game.stage = n;
+        game.dialogueActive = false;
+        game.currentChoices = [];
+        game.onDialogueClose = null;
+        dialogueBox.classList.add("hidden");
+        keys.up = false;
+        keys.down = false;
+        keys.left = false;
+        keys.right = false;
+
+        if (n === 1) {
+          game.player.x = 34;
+          game.player.y = 200;
+          game.invulnTimer = 0.8;
+          game.s1 = {
+            jungHyuk: { x: 575, y: 200, r: 22 },
+            mines: [
+              { x: 145, y: 95, r: 13 },
+              { x: 165, y: 270, r: 13 },
+              { x: 255, y: 155, r: 13 },
+              { x: 275, y: 315, r: 13 },
+              { x: 365, y: 105, r: 13 },
+              { x: 385, y: 240, r: 13 },
+              { x: 465, y: 145, r: 13 },
+              { x: 480, y: 300, r: 13 }
+            ],
+            patrols: [
+              { x: 215, y: 70, minY: 55, maxY: 335, speed: 105, dir: 1 },
+              { x: 330, y: 330, minY: 55, maxY: 335, speed: 115, dir: -1 },
+              { x: 430, y: 80, minY: 55, maxY: 335, speed: 120, dir: 1 }
+            ]
+          };
+          showToast("STAGE 1: 지뢰와 순찰병을 피해 우측의 리정혁에게 가세요!");
+        } else if (n === 2) {
+          game.player.x = 320;
+          game.player.y = 215;
+          game.invulnTimer = 0.8;
+          game.s2 = {
+            timeLeft: 20.0,
+            hiddenCount: 0,
+            closet: { x: 515, y: 72, w: 92, h: 52 },
+            items: [
+              { id: 1, name: "향초", x: 105, y: 110, collected: false, hidden: false },
+              { id: 2, name: "화장품", x: 185, y: 310, collected: false, hidden: false },
+              { id: 3, name: "패딩", x: 275, y: 120, collected: false, hidden: false },
+              { id: 4, name: "선글라스", x: 410, y: 310, collected: false, hidden: false },
+              { id: 5, name: "스마트폰", x: 525, y: 295, collected: false, hidden: false },
+              { id: 6, name: "보조배터리", x: 110, y: 290, collected: false, hidden: false },
+              { id: 7, name: "스카프", x: 355, y: 195, collected: false, hidden: false }
+            ]
+          };
+          showToast("STAGE 2: 20초 안에 남한 물건 7개를 챙겨 위쪽 벽장에 숨기세요!");
+        } else if (n === 3) {
+          // 시작 위치 분리 및 경비원 속도·보호 시간 조정
+          game.player.x = 34;
+          game.player.y = 315;
+          game.invulnTimer = 1.2;
+          game.s3 = {
+            timeLeft: 45.0,
+            delivered: 0,
+            carrying: null,
+            groundItems: [
+              { key: "candle", label: "향초", x: 95, y: 95, color: "#ffb3c6", taken: false },
+              { key: "wood", label: "장작", x: 245, y: 325, color: "#d4a373", taken: false },
+              { key: "noodle", label: "옥수수국수", x: 380, y: 95, color: "#ffe5ec", taken: false },
+              { key: "coffee", label: "커피", x: 555, y: 325, color: "#c9ada7", taken: false }
+            ],
+            villagers: [
+              { id: 1, name: "영애", need: "candle", x: 165, y: 105, done: false },
+              { id: 2, name: "월숙", need: "wood", x: 165, y: 315, done: false },
+              { id: 3, name: "명순", need: "noodle", x: 465, y: 105, done: false },
+              { id: 4, name: "옥금", need: "coffee", x: 465, y: 315, done: false }
+            ],
+            guards: [
+              { x: 465, y: 205, minX: 255, maxX: 575, speed: 78, dir: -1 }
+            ]
+          };
+          showToast("STAGE 3: 45초 안에 아이템을 주워 해당 마을 주민에게 전달하세요!");
+        } else if (n === 4) {
+          game.invulnTimer = 0.8;
+          game.s4 = {
+            hits: 0,
+            targetHits: 4,
+            cursorX: 140,
+            dir: 1,
+            speed: 370,
+            zoneX: 278,
+            zoneW: 84
+          };
+          showToast("STAGE 4: 초록색 구간에 바가 올 때 SPACE 또는 클릭으로 4번 막으세요!");
+        } else if (n === 5) {
+          game.player.x = 34;
+          game.player.y = 200;
+          game.invulnTimer = 1.0;
+          game.s5 = {
+            hasMap: game.clues.includes("DMZ 비밀 지도"),
+            hasTorch: game.clues.includes("군용 손전등"),
+            hasPass: game.clues.includes("위조 통행증"),
+            mines: [
+              { x: 150, y: 100, r: 13 },
+              { x: 170, y: 295, r: 13 },
+              { x: 265, y: 165, r: 13 },
+              { x: 285, y: 320, r: 13 },
+              { x: 375, y: 95, r: 13 },
+              { x: 390, y: 250, r: 13 },
+              { x: 475, y: 150, r: 13 },
+              { x: 490, y: 300, r: 13 }
+            ],
+            patrols: [
+              { x: 220, y: 80, minY: 60, maxY: 330, speed: 112, dir: 1 },
+              { x: 335, y: 325, minY: 60, maxY: 330, speed: 122, dir: -1 },
+              { x: 435, y: 85, minY: 60, maxY: 330, speed: 128, dir: 1 }
+            ]
+          };
+          showToast("STAGE 5: 우측 끝 남한 국경선(노란 깃발 구역)까지 돌파하세요!");
+        }
+
+        updateHud();
+      }
+
+      function startNewGame() {
+        startScreen.classList.add("hidden");
+        endScreen.classList.add("hidden");
+        game.state = "PLAYING";
+        game.lives = 3;
+        game.time = 0;
+        game.clues = [];
+        loadStage(1);
+      }
+
+      // 스테이지 클리어 & 대화 흐름
+      function completeStage1() {
+        game.dialogueActive = true;
+        openDialogue(
+          "리정혁",
+          "무사해서 다행이오. 여기서부터는 내 집으로 가야 하오. 날 따라오겠소?",
+          [
+            { label: "정혁 씨가 구해줘서 정말 다행이에요. 믿고 갈게요!", good: true, reply: "내 시야에서 벗어나지 마시오." },
+            { label: "여긴 대체 어디예요? 당장 서울로 보내줘요!", good: false, reply: "소란 피우면 큰일 나오. 조용히 하시오." }
+          ],
+          () => loadStage(2)
+        );
+      }
+
+      function completeStage2() {
+        openDialogue(
+          "리정혁",
+          "위기를 잘 넘겼소. 이제 마을 사람들과도 자연스럽게 어울려야 하오.",
+          [
+            { label: "정혁 씨 체면 안 깎이게 마을 분들과 잘 지내볼게요!", good: true, reply: "고맙소. 내일 마을 일을 부탁하겠소." },
+            { label: "촌스러운 마을 생활은 딱 질색이에요.", good: false, reply: "이곳 사람들을 무시하면 곤란하오." }
+          ],
+          () => loadStage(3)
+        );
+      }
+
+      function completeStage3() {
+        game.clues = ["DMZ 비밀 지도", "군용 손전등", "위조 통행증"];
+        openDialogue(
+          "리정혁",
+          "마을 사람들 신임을 얻었군. 탈출용 [DMZ 비밀 지도 · 군용 손전등 · 위조 통행증]을 챙겼소.",
+          [
+            { label: "이 단서들만 있으면 우리 둘 다 무사할 수 있을 거예요!", good: true, reply: "그래, 끝까지 함께 가자." },
+            { label: "혼자 도망치는 게 더 빠르지 않을까요?", good: false, reply: "나는 당신을 두고 갈 수 없소." }
+          ],
+          () => loadStage(4)
+        );
+      }
+
+      function handleQtePress() {
+        if (!game.s4 || game.state !== "PLAYING" || game.dialogueActive) return;
+        const s4 = game.s4;
+        const inZone = s4.cursorX >= s4.zoneX && s4.cursorX <= s4.zoneX + s4.zoneW;
+        if (inZone) {
+          sfxPickup();
+          s4.hits += 1;
+          showToast(`위기 방어 성공! (${s4.hits}/${s4.targetHits})`);
+          if (s4.hits >= s4.targetHits) {
+            openDialogue(
+              "리정혁",
+              "조철강의 추격을 따돌렸소. 이제 남한으로 향할 시간이오.",
+              [
+                { label: "어떤 일이 있어도 정혁 씨 손을 놓지 않을게요.", good: true, reply: "나 역시 당신을 절대 놓지 않겠소." },
+                { label: "이제 제발 끝났으면 좋겠어요.", good: false, reply: "아직 국경선이 남아 있소. 정신 차리시오." }
+              ],
+              () => loadStage(5)
+            );
+          }
+        } else {
+          loseLife("타이밍이 빗나가 조철강에게 들킬 뻔했습니다!");
+        }
+      }
+
+      function completeStage5() {
+        openDialogue(
+          "리정혁",
+          "드디어 남한 땅이오. 약속대로 스위스에서도 당신을 찾아가겠소.",
+          [
+            { label: "스위스에서 꼭 다시 만나요, 리정혁 씨!", good: true, reply: "그래, 패러글라이딩이 멈춘 그곳에서 다시 만나자." },
+            { label: "남한에 왔으니 이제 각자 갈 길 가요.", good: false, reply: "그렇게 쉽게 보내줄 수는 없소." }
+          ],
+          () => triggerWeddingEnding()
+        );
+      }
+
+      // 업데이트 루프
+      function update(dt) {
+        game.time += dt;
+        if (game.invulnTimer > 0) {
+          game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+        }
+
+        if (game.state !== "PLAYING" || game.dialogueActive) {
+          updateHud();
+          return;
+        }
+
+        const p = game.player;
+        let dx = 0;
+        let dy = 0;
+        if (keys.left) dx -= 1;
+        if (keys.right) dx += 1;
+        if (keys.up) dy -= 1;
+        if (keys.down) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          dx /= len;
+          dy /= len;
+          p.x = Math.max(16, Math.min(W - 16, p.x + dx * p.speed * dt));
+          p.y = Math.max(46, Math.min(H - 18, p.y + dy * p.speed * dt));
+          if (Math.random() < 0.08) sfxMove();
+        }
+
+        if (game.stage === 1 && game.s1) {
+          const s1 = game.s1;
+          for (const m of s1.mines) {
+            if (Math.hypot(p.x - m.x, p.y - m.y) < m.r + 10) {
+              p.x = 34;
+              p.y = 200;
+              loseLife("지뢰를 밟았습니다!");
+              break;
+            }
+          }
+          for (const g of s1.patrols) {
+            g.y += g.dir * g.speed * dt;
+            if (g.y <= g.minY) { g.y = g.minY; g.dir = 1; }
+            if (g.y >= g.maxY) { g.y = g.maxY; g.dir = -1; }
+            if (Math.hypot(p.x - g.x, p.y - g.y) < 22) {
+              p.x = 34;
+              p.y = 200;
+              loseLife("북한군 순찰병에게 발각되었습니다!");
+              break;
+            }
+          }
+          if (game.state === "PLAYING" && Math.hypot(p.x - s1.jungHyuk.x, p.y - s1.jungHyuk.y) < 34) {
+            completeStage1();
+          }
+        } else if (game.stage === 2 && game.s2) {
+          const s2 = game.s2;
+          s2.timeLeft -= dt;
+          if (s2.timeLeft <= 0) {
+            s2.timeLeft = 0;
+            triggerGameOver("제한 시간 20초 내에 물건을 다 숨기지 못했습니다!");
+            return;
+          }
+          for (const item of s2.items) {
+            if (!item.collected && !item.hidden && Math.hypot(p.x - item.x, p.y - item.y) < 28) {
+              item.collected = true;
+              sfxPickup();
+              showToast(`'${item.name}' 회수! 위쪽 벽장에 숨기세요.`);
+            }
+          }
+          const c = s2.closet;
+          const nearCloset = p.x >= c.x - 16 && p.x <= c.x + c.w + 16 && p.y >= c.y - 16 && p.y <= c.y + c.h + 26;
+          if (nearCloset) {
+            let newlyHidden = 0;
+            for (const item of s2.items) {
+              if (item.collected && !item.hidden) {
+                item.hidden = true;
+                s2.hiddenCount += 1;
+                newlyHidden += 1;
+              }
+            }
+            if (newlyHidden > 0) {
+              sfxPickup();
+              showToast(`벽장에 숨김 완료! (${s2.hiddenCount}/7)`);
+            }
+          }
+          if (s2.hiddenCount >= 7) {
+            completeStage2();
+          }
+        } else if (game.stage === 3 && game.s3) {
+          const s3 = game.s3;
+          s3.timeLeft -= dt;
+          if (s3.timeLeft <= 0) {
+            s3.timeLeft = 0;
+            triggerGameOver("제한 시간 45초 내에 마을 심부름을 마치지 못했습니다!");
+            return;
+          }
+
+          if (!s3.carrying) {
+            for (const gi of s3.groundItems) {
+              if (!gi.taken && Math.hypot(p.x - gi.x, p.y - gi.y) < 32) {
+                gi.taken = true;
+                s3.carrying = gi;
+                sfxPickup();
+                showToast(`[${gi.label}] 획득! 알맞은 주민에게 가세요.`);
+                break;
+              }
+            }
+          } else {
+            for (const v of s3.villagers) {
+              if (!v.done && v.need === s3.carrying.key && Math.hypot(p.x - v.x, p.y - v.y) < 38) {
+                v.done = true;
+                s3.carrying = null;
+                s3.delivered += 1;
+                sfxPickup();
+                showToast(`${v.name} 주민 심부름 완료! (${s3.delivered}/4)`);
+                break;
+              }
+            }
+          }
+
+          for (const guard of s3.guards) {
+            guard.x += guard.dir * guard.speed * dt;
+            if (guard.x <= guard.minX) { guard.x = guard.minX; guard.dir = 1; }
+            if (guard.x >= guard.maxX) { guard.x = guard.maxX; guard.dir = -1; }
+            if (Math.hypot(p.x - guard.x, p.y - guard.y) < 22) {
+              p.x = 34;
+              p.y = 315;
+              loseLife("마을 경비원에게 붙잡힐 뻔했습니다!");
+              break;
+            }
+          }
+
+          if (game.state === "PLAYING" && s3.delivered >= 4) {
+            completeStage3();
+          }
+        } else if (game.stage === 4 && game.s4) {
+          const s4 = game.s4;
+          const barLeft = 120;
+          const barRight = 520;
+          s4.cursorX += s4.dir * s4.speed * dt;
+          if (s4.cursorX <= barLeft) { s4.cursorX = barLeft; s4.dir = 1; }
+          if (s4.cursorX >= barRight) { s4.cursorX = barRight; s4.dir = -1; }
+        } else if (game.stage === 5 && game.s5) {
+          const s5 = game.s5;
+          for (const m of s5.mines) {
+            if (Math.hypot(p.x - m.x, p.y - m.y) < m.r + 10) {
+              p.x = 34;
+              p.y = 200;
+              loseLife("DMZ 지뢰를 밟았습니다!");
+              break;
+            }
+          }
+          for (const g of s5.patrols) {
+            g.y += g.dir * g.speed * dt;
+            if (g.y <= g.minY) { g.y = g.minY; g.dir = 1; }
+            if (g.y >= g.maxY) { g.y = g.maxY; g.dir = -1; }
+            if (Math.hypot(p.x - g.x, p.y - g.y) < 22) {
+              p.x = 34;
+              p.y = 200;
+              loseLife("DMZ 순찰병에게 발각되었습니다!");
+              break;
+            }
+          }
+          if (game.state === "PLAYING" && p.x >= W - 46) {
+            completeStage5();
+          }
+        }
+
+        updateHud();
+      }
+
+      // 픽셀 캐릭터 렌더러
+      function drawPixelHero(x, y, role = "seri") {
+        if (game.invulnTimer > 0 && Math.floor(game.time * 16) % 2 === 0) return;
+        const px = Math.round(x - 10);
+        const py = Math.round(y - 12);
+        // 머리
+        ctx.fillStyle = "#ffe5d9";
+        ctx.fillRect(px + 5, py + 2, 10, 8);
+        // 머리카락/모자
+        ctx.fillStyle = role === "jung" ? "#1b4332" : "#ff8fab";
+        ctx.fillRect(px + 4, py, 12, 4);
+        // 상의
+        ctx.fillStyle = role === "jung" ? "#2d6a4f" : "#ffb3c6";
+        ctx.fillRect(px + 4, py + 10, 12, 8);
+        // 하의/부츠
+        ctx.fillStyle = "#0b132b";
+        ctx.fillRect(px + 5, py + 18, 4, 5);
+        ctx.fillRect(px + 11, py + 18, 4, 5);
+      }
+
+      function drawGuard(x, y, isVillageGuard = false) {
+        const px = Math.round(x - 11);
+        const py = Math.round(y - 12);
+        ctx.fillStyle = isVillageGuard ? "#d4a373" : "#52b788";
+        ctx.fillRect(px + 4, py, 14, 5);
+        ctx.fillStyle = "#ffccd5";
+        ctx.fillRect(px + 6, py + 5, 10, 6);
+        ctx.fillStyle = isVillageGuard ? "#6c584c" : "#1b4332";
+        ctx.fillRect(px + 4, py + 11, 14, 9);
+        ctx.fillStyle = "#081c15";
+        ctx.fillRect(px + 5, py + 20, 4, 4);
+        ctx.fillRect(px + 13, py + 20, 4, 4);
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, W, H);
+
+        // 기본 배경: 짙은 남색 & 짙은 초록색
+        ctx.fillStyle = "#0b132b";
+        ctx.fillRect(0, 0, W, H);
+
+        // 별빛
+        ctx.fillStyle = "#ffb3c6";
+        for (let i = 0; i < 18; i++) {
+          const sx = (i * 73 + 25) % (W - 20) + 10;
+          const sy = (i * 41 + 12) % 36 + 6;
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+
+        // 숲/마을 지면
+        ctx.fillStyle = "#1b4332";
+        ctx.fillRect(0, 40, W, H - 40);
+        ctx.fillStyle = "#2d6a4f";
+        ctx.fillRect(10, 50, W - 20, H - 60);
+
+        if (game.stage === 1 && game.s1) {
+          const s1 = game.s1;
+          for (const m of s1.mines) {
+            ctx.fillStyle = "#ff4d6d";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r - 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffb3c6";
+            ctx.fillRect(m.x - 2, m.y - 2, 4, 4);
+          }
+          for (const g of s1.patrols) drawGuard(g.x, g.y, false);
+          drawPixelHero(s1.jungHyuk.x, s1.jungHyuk.y, "jung");
+          ctx.fillStyle = "#ffb3c6";
+          ctx.font = "bold 11px sans-serif";
+          ctx.fillText("리정혁", s1.jungHyuk.x - 16, s1.jungHyuk.y - 18);
+          drawPixelHero(game.player.x, game.player.y, "seri");
+        } else if (game.stage === 2 && game.s2) {
+          const s2 = game.s2;
+          // 방 바닥
+          ctx.fillStyle = "#1b4332";
+          ctx.fillRect(60, 135, W - 120, H - 165);
+          // 비밀 벽장
+          ctx.fillStyle = "#0b132b";
+          ctx.fillRect(s2.closet.x, s2.closet.y, s2.closet.w, s2.closet.h);
+          ctx.strokeStyle = "#ffb3c6";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(s2.closet.x, s2.closet.y, s2.closet.w, s2.closet.h);
+          ctx.fillStyle = "#ffb3c6";
+          ctx.font = "bold 12px sans-serif";
+          ctx.fillText("비밀 벽장", s2.closet.x + 18, s2.closet.y + 30);
+
+          for (const item of s2.items) {
+            if (!item.collected && !item.hidden) {
+              ctx.fillStyle = "#ffb3c6";
+              ctx.fillRect(item.x - 8, item.y - 8, 16, 16);
+              ctx.fillStyle = "#ffffff";
+              ctx.font = "11px sans-serif";
+              ctx.fillText(item.name, item.x - 16, item.y - 12);
+            }
+          }
+          drawPixelHero(game.player.x, game.player.y, "seri");
+        } else if (game.stage === 3 && game.s3) {
+          const s3 = game.s3;
+          for (const gi of s3.groundItems) {
+            if (!gi.taken) {
+              ctx.fillStyle = gi.color;
+              ctx.fillRect(gi.x - 9, gi.y - 9, 18, 18);
+              ctx.strokeStyle = "#0b132b";
+              ctx.strokeRect(gi.x - 9, gi.y - 9, 18, 18);
+              ctx.fillStyle = "#ffffff";
+              ctx.font = "bold 11px sans-serif";
+              ctx.fillText(gi.label, gi.x - 20, gi.y - 13);
+            }
+          }
+          for (const v of s3.villagers) {
+            ctx.fillStyle = v.done ? "#74c69d" : "#ffb3c6";
+            ctx.fillRect(v.x - 11, v.y - 11, 22, 22);
+            ctx.fillStyle = "#0b132b";
+            ctx.font = "bold 11px sans-serif";
+            ctx.fillText(v.done ? `${v.name}✓` : v.name, v.x - 14, v.y - 15);
+          }
+          for (const guard of s3.guards) {
+            drawGuard(guard.x, guard.y, true);
+          }
+          drawPixelHero(game.player.x, game.player.y, "seri");
+        } else if (game.stage === 4 && game.s4) {
+          const s4 = game.s4;
+          ctx.fillStyle = "#0b132b";
+          ctx.fillRect(70, 95, W - 140, 210);
+          ctx.strokeStyle = "#ffb3c6";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(70, 95, W - 140, 210);
+
+          ctx.fillStyle = "#ffb3c6";
+          ctx.font = "bold 16px sans-serif";
+          ctx.fillText("조철강 추격 위기 — 타이밍을 맞춰 방어하세요!", 125, 132);
+
+          // 게이지 트랙
+          ctx.fillStyle = "#1b4332";
+          ctx.fillRect(120, 185, 400, 28);
+          // 성공 존
+          ctx.fillStyle = "#52b788";
+          ctx.fillRect(s4.zoneX, 185, s4.zoneW, 28);
+          // 커서
+          ctx.fillStyle = "#ffb3c6";
+          ctx.fillRect(s4.cursorX - 4, 177, 8, 44);
+
+          ctx.fillStyle = "#d8f3dc";
+          ctx.font = "bold 14px sans-serif";
+          ctx.fillText(`방어 성공: ${s4.hits} / ${s4.targetHits} (SPACE 또는 캔버스 클릭)`, 165, 255);
+        } else if (game.stage === 5 && game.s5) {
+          const s5 = game.s5;
+          // 남한 도착 존
+          ctx.fillStyle = "rgba(255, 179, 198, 0.24)";
+          ctx.fillRect(W - 54, 46, 44, H - 60);
+          ctx.fillStyle = "#ffb3c6";
+          ctx.font = "bold 12px sans-serif";
+          ctx.fillText("남한", W - 46, 70);
+
+          for (const m of s5.mines) {
+            ctx.fillStyle = s5.hasMap ? "#74c69d" : "#ff4d6d";
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r - 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          for (const g of s5.patrols) drawGuard(g.x, g.y, false);
+          drawPixelHero(game.player.x, game.player.y, "seri");
+        }
+      }
+
+      // 버튼 이벤트
+      startBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        startNewGame();
+      });
+      retryBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        startNewGame();
+      });
+      restartBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        startNewGame();
+      });
+      soundBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? "♪ 사운드 ON" : "♪ 사운드 OFF";
+      });
+
+      // 메인 루프
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      updateHud();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
